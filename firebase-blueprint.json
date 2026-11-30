@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated citizen profile, preferred language, and autofill consent settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fatherOrGuardianName": { "type": "string", "maxLength": 120 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "preferredLanguage": { "type": "string", "enum": ["English", "Tamil", "Hindi", "Telugu", "Malayalam", "Marathi", "Kannada", "Bengali", "Gujarati", "Punjabi", "Odia", "Assamese", "Urdu"] },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 300 },
+        "pincode": { "type": "string", "maxLength": 12 },
+        "aadhaarMasked": { "type": "string", "maxLength": 24 },
+        "annualFamilyIncome": { "type": "string", "maxLength": 40 },
+        "communityCategory": { "type": "string", "maxLength": 60 },
+        "highestQualification": { "type": "string", "maxLength": 120 },
+        "institutionName": { "type": "string", "maxLength": 160 },
+        "bankName": { "type": "string", "maxLength": 120 },
+        "bankIfsc": { "type": "string", "maxLength": 20 },
+        "consentToAutofill": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "preferredLanguage", "consentToAutofill", "createdAt", "updatedAt"]
+    },
+    "WalletDocument": {
+      "title": "WalletDocument",
+      "description": "Citizen certificate metadata and cloud storage link stored in Document Wallet.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Identity", "Income", "Community / Caste", "Residence / Domicile", "Education", "Bank / Financial", "Other"] },
+        "docNumberMasked": { "type": "string", "maxLength": 64 },
+        "issuedBy": { "type": "string", "maxLength": 160 },
+        "issueDate": { "type": "string", "maxLength": 20 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "fileType": { "type": "string", "maxLength": 80 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "fileSizeBytes": { "type": "number" },
+        "storagePath": { "type": "string", "maxLength": 300 },
+        "downloadUrl": { "type": "string", "maxLength": 1000 },
+        "consentApprovedForApps": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "category", "consentApprovedForApps", "isDemo", "createdAt", "updatedAt"]
+    },
+    "AnalyzedForm": {
+      "title": "AnalyzedForm",
+      "description": "AI-extracted plain-language breakdown of an uploaded government form.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "issuingAuthority": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 60 },
+        "targetLanguage": { "type": "string", "enum": ["English", "Tamil", "Hindi", "Telugu", "Malayalam", "Marathi", "Kannada", "Bengali", "Gujarati", "Punjabi", "Odia", "Assamese", "Urdu"] },
+        "plainSummary": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "targetLanguage", "plainSummary", "createdAt"]
+    },
+    "TrackedApplication": {
+      "title": "TrackedApplication",
+      "description": "Citizen application tracking record extracted from an acknowledgment receipt or logged by user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationNumber": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "portalName": { "type": "string", "maxLength": 160 },
+        "officialStatusUrl": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 60 },
+        "submissionDate": { "type": "string", "maxLength": 20 },
+        "deadlineOrAdmitDate": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Drafting", "Submitted", "Pending Verification", "Action Required", "Approved"] },
+        "sourceType": { "type": "string", "enum": ["Receipt extracted", "User updated", "Demo example"] },
+        "isDemo": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "applicationNumber", "title", "status", "sourceType", "isDemo", "createdAt", "updatedAt"]
+    },
+    "GrievanceDraft": {
+      "title": "GrievanceDraft",
+      "description": "Formal bilingual citizen grievance or RTI Act 2005 draft.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "maxLength": 128 },
+        "applicationNumber": { "type": "string", "maxLength": 80 },
+        "schemeName": { "type": "string", "maxLength": 200 },
+        "issueType": { "type": "string", "maxLength": 100 },
+        "regionalLanguage": { "type": "string", "enum": ["English", "Tamil", "Hindi", "Telugu", "Malayalam", "Marathi", "Kannada", "Bengali", "Gujarati", "Punjabi", "Odia", "Assamese", "Urdu"] },
+        "englishLetter": { "type": "string", "maxLength": 12000 },
+        "regionalLetter": { "type": "string", "maxLength": 12000 },
+        "officialPortalName": { "type": "string", "maxLength": 160 },
+        "officialPortalUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "applicationNumber", "schemeName", "issueType", "englishLetter", "createdAt"]
+    },
+    "DeadlineReminder": {
+      "title": "DeadlineReminder",
+      "description": "User deadline or admit-card reminder notification.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "dueDate": { "type": "string", "maxLength": 30 },
+        "channel": { "type": "string", "enum": ["Browser Notification", "Calendar Export", "In-App Reminder"] },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "dueDate", "completed", "createdAt"]
+    },
+    "FamilyMemberProfile": {
+      "title": "FamilyMemberProfile",
+      "description": "Separate family member profile with per-member autofill, financial-sharing, and ID-masking privacy controls.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relationship": { "type": "string", "enum": ["Self", "Father", "Mother", "Spouse", "Child", "Sibling", "Other"] },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "fatherOrGuardianName": { "type": "string", "maxLength": 120 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 300 },
+        "pincode": { "type": "string", "maxLength": 12 },
+        "aadhaarMasked": { "type": "string", "maxLength": 24 },
+        "annualFamilyIncome": { "type": "string", "maxLength": 40 },
+        "communityCategory": { "type": "string", "maxLength": 60 },
+        "highestQualification": { "type": "string", "maxLength": 120 },
+        "institutionName": { "type": "string", "maxLength": 160 },
+        "bankName": { "type": "string", "maxLength": 120 },
+        "bankIfsc": { "type": "string", "maxLength": 20 },
+        "consentToAutofill": { "type": "boolean" },
+        "shareFinancialDetails": { "type": "boolean" },
+        "hideSensitiveIds": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "relationship", "fullName", "consentToAutofill", "shareFinancialDetails", "hideSensitiveIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and language/autofill preferences, strictly owned by userId."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/WalletDocument" },
+      "description": "Private encrypted certificate metadata and Firebase Storage references owned by userId."
+    },
+    "/users/{userId}/analyzedForms/{formId}": {
+      "schema": { "$ref": "#/entities/AnalyzedForm" },
+      "description": "Saved AI form analyses owned by userId."
+    },
+    "/users/{userId}/applications/{appId}": {
+      "schema": { "$ref": "#/entities/TrackedApplication" },
+      "description": "Tracked applications from acknowledgment receipts or user updates, owned by userId."
+    },
+    "/users/{userId}/grievances/{grievanceId}": {
+      "schema": { "$ref": "#/entities/GrievanceDraft" },
+      "description": "Saved bilingual grievance and RTI drafts owned by userId."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/DeadlineReminder" },
+      "description": "Application deadline and certificate renewal reminders owned by userId."
+    },
+    "/users/{userId}/familyMembers/{memberId}": {
+      "schema": { "$ref": "#/entities/FamilyMemberProfile" },
+      "description": "Family member profiles with granular per-member privacy controls, owned by userId."
+    }
+  }
+}

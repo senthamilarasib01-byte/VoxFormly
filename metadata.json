@@ -1,0 +1,6 @@
+{
+  "name": "VoxFormly",
+  "description": "AI-powered multilingual government application companion for smart form comprehension, regional voice filling, one-click portal autofill, document wallet, live tracking, and grievance drafting.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

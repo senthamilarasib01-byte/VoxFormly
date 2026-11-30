@@ -1,0 +1,349 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isSupportedLanguage(lang) {
+      return lang in ['English', 'Tamil', 'Hindi', 'Telugu', 'Malayalam', 'Marathi', 'Kannada', 'Bengali', 'Gujarati', 'Punjabi', 'Odia', 'Assamese', 'Urdu'];
+    }
+
+    function isValidDocumentCategory(cat) {
+      return cat in ['Identity', 'Income', 'Community / Caste', 'Residence / Domicile', 'Education', 'Bank / Financial', 'Other'];
+    }
+
+    function isValidApplicationStatus(st) {
+      return st in ['Drafting', 'Submitted', 'Pending Verification', 'Action Required', 'Approved'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'preferredLanguage', 'consentToAutofill', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'fatherOrGuardianName', 'dateOfBirth', 'gender',
+          'email', 'phone', 'preferredLanguage', 'state', 'district', 'address',
+          'pincode', 'aadhaarMasked', 'annualFamilyIncome', 'communityCategory',
+          'highestQualification', 'institutionName', 'bankName', 'bankIfsc',
+          'consentToAutofill', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.email is string && data.email.size() <= 160
+        && isSupportedLanguage(data.preferredLanguage)
+        && data.consentToAutofill is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('fatherOrGuardianName' in data) || (data.fatherOrGuardianName is string && data.fatherOrGuardianName.size() <= 120))
+        && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
+        && (!('gender' in data) || (data.gender is string && data.gender.size() <= 30))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('state' in data) || (data.state is string && data.state.size() <= 80))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 12))
+        && (!('aadhaarMasked' in data) || (data.aadhaarMasked is string && data.aadhaarMasked.size() <= 24))
+        && (!('annualFamilyIncome' in data) || (data.annualFamilyIncome is string && data.annualFamilyIncome.size() <= 40))
+        && (!('communityCategory' in data) || (data.communityCategory is string && data.communityCategory.size() <= 60))
+        && (!('highestQualification' in data) || (data.highestQualification is string && data.highestQualification.size() <= 120))
+        && (!('institutionName' in data) || (data.institutionName is string && data.institutionName.size() <= 160))
+        && (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 120))
+        && (!('bankIfsc' in data) || (data.bankIfsc is string && data.bankIfsc.size() <= 20));
+    }
+
+    function isValidWalletDocument(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'category', 'consentApprovedForApps', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'docNumberMasked', 'issuedBy',
+          'issueDate', 'expiryDate', 'fileType', 'fileName', 'fileSizeBytes',
+          'storagePath', 'downloadUrl', 'consentApprovedForApps', 'notes',
+          'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isValidDocumentCategory(data.category)
+        && data.consentApprovedForApps is bool
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('docNumberMasked' in data) || (data.docNumberMasked is string && data.docNumberMasked.size() <= 64))
+        && (!('issuedBy' in data) || (data.issuedBy is string && data.issuedBy.size() <= 160))
+        && (!('issueDate' in data) || (data.issueDate is string && data.issueDate.size() <= 20))
+        && (!('expiryDate' in data) || data.expiryDate == null || (data.expiryDate is string && data.expiryDate.size() <= 20))
+        && (!('fileType' in data) || (data.fileType is string && data.fileType.size() <= 80))
+        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 180))
+        && (!('fileSizeBytes' in data) || (data.fileSizeBytes is number && data.fileSizeBytes >= 0 && data.fileSizeBytes <= 20000000))
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 300))
+        && (!('downloadUrl' in data) || (data.downloadUrl is string && data.downloadUrl.size() <= 1000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    function isValidAnalyzedForm(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'targetLanguage', 'plainSummary', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'issuingAuthority', 'category', 'targetLanguage',
+          'plainSummary', 'eligibilityHighlights', 'fields', 'requiredDocuments',
+          'consistencyAlerts', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isSupportedLanguage(data.targetLanguage)
+        && data.plainSummary is string && data.plainSummary.size() <= 3000
+        && data.createdAt is timestamp
+        && (!('issuingAuthority' in data) || (data.issuingAuthority is string && data.issuingAuthority.size() <= 200))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && (!('eligibilityHighlights' in data) || (data.eligibilityHighlights is list && data.eligibilityHighlights.size() <= 20 && (data.eligibilityHighlights.size() == 0 || data.eligibilityHighlights[0] is string)))
+        && (!('fields' in data) || (data.fields is list && data.fields.size() <= 60 && (data.fields.size() == 0 || data.fields[0] is map)))
+        && (!('requiredDocuments' in data) || (data.requiredDocuments is list && data.requiredDocuments.size() <= 30 && (data.requiredDocuments.size() == 0 || data.requiredDocuments[0] is map)))
+        && (!('consistencyAlerts' in data) || (data.consistencyAlerts is list && data.consistencyAlerts.size() <= 20 && (data.consistencyAlerts.size() == 0 || data.consistencyAlerts[0] is string)));
+    }
+
+    function isValidTrackedApplication(data, userId) {
+      return data.keys().hasAll(['ownerId', 'applicationNumber', 'title', 'status', 'sourceType', 'isDemo', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'applicationNumber', 'title', 'portalName', 'officialStatusUrl',
+          'category', 'submissionDate', 'deadlineOrAdmitDate', 'status', 'sourceType',
+          'stages', 'notes', 'isDemo', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.applicationNumber is string && data.applicationNumber.size() >= 1 && data.applicationNumber.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidApplicationStatus(data.status)
+        && data.sourceType in ['Receipt extracted', 'User updated', 'Demo example']
+        && data.isDemo is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('portalName' in data) || (data.portalName is string && data.portalName.size() <= 160))
+        && (!('officialStatusUrl' in data) || (data.officialStatusUrl is string && data.officialStatusUrl.size() <= 500))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && (!('submissionDate' in data) || (data.submissionDate is string && data.submissionDate.size() <= 20))
+        && (!('deadlineOrAdmitDate' in data) || (data.deadlineOrAdmitDate is string && data.deadlineOrAdmitDate.size() <= 40))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('stages' in data) || (data.stages is list && data.stages.size() <= 6 && (data.stages.size() == 0 || data.stages[0] is map)));
+    }
+
+    function isValidGrievanceDraft(data, userId) {
+      return data.keys().hasAll(['ownerId', 'applicationNumber', 'schemeName', 'issueType', 'englishLetter', 'createdAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'applicationId', 'applicationNumber', 'schemeName', 'issueType',
+          'regionalLanguage', 'englishLetter', 'regionalLetter', 'officialPortalName',
+          'officialPortalUrl', 'proceduralSteps', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.applicationNumber is string && data.applicationNumber.size() >= 1 && data.applicationNumber.size() <= 80
+        && data.schemeName is string && data.schemeName.size() >= 1 && data.schemeName.size() <= 200
+        && data.issueType is string && data.issueType.size() >= 1 && data.issueType.size() <= 100
+        && data.englishLetter is string && data.englishLetter.size() >= 1 && data.englishLetter.size() <= 12000
+        && data.createdAt is timestamp
+        && (!('applicationId' in data) || (data.applicationId is string && data.applicationId.size() <= 128))
+        && (!('regionalLanguage' in data) || isSupportedLanguage(data.regionalLanguage))
+        && (!('regionalLetter' in data) || (data.regionalLetter is string && data.regionalLetter.size() <= 12000))
+        && (!('officialPortalName' in data) || (data.officialPortalName is string && data.officialPortalName.size() <= 160))
+        && (!('officialPortalUrl' in data) || (data.officialPortalUrl is string && data.officialPortalUrl.size() <= 500))
+        && (!('proceduralSteps' in data) || (data.proceduralSteps is list && data.proceduralSteps.size() <= 10 && (data.proceduralSteps.size() == 0 || data.proceduralSteps[0] is string)));
+    }
+
+    function isValidDeadlineReminder(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'dueDate', 'completed', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'dueDate', 'channel', 'completed', 'createdAt'])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.dueDate is string && data.dueDate.size() >= 1 && data.dueDate.size() <= 30
+        && data.completed is bool
+        && data.createdAt is timestamp
+        && (!('channel' in data) || data.channel in ['Browser Notification', 'Calendar Export', 'In-App Reminder']);
+    }
+
+    function isValidFamilyMemberProfile(data, userId) {
+      return data.keys().hasAll([
+        'ownerId', 'relationship', 'fullName', 'consentToAutofill',
+        'shareFinancialDetails', 'hideSensitiveIds', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'ownerId', 'relationship', 'fullName', 'fatherOrGuardianName', 'dateOfBirth',
+          'gender', 'email', 'phone', 'state', 'district', 'address', 'pincode',
+          'aadhaarMasked', 'annualFamilyIncome', 'communityCategory',
+          'highestQualification', 'institutionName', 'bankName', 'bankIfsc',
+          'consentToAutofill', 'shareFinancialDetails', 'hideSensitiveIds',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.relationship in ['Self', 'Father', 'Mother', 'Spouse', 'Child', 'Sibling', 'Other']
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.consentToAutofill is bool
+        && data.shareFinancialDetails is bool
+        && data.hideSensitiveIds is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && (!('fatherOrGuardianName' in data) || (data.fatherOrGuardianName is string && data.fatherOrGuardianName.size() <= 120))
+        && (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 20))
+        && (!('gender' in data) || (data.gender is string && data.gender.size() <= 30))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('state' in data) || (data.state is string && data.state.size() <= 80))
+        && (!('district' in data) || (data.district is string && data.district.size() <= 80))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('pincode' in data) || (data.pincode is string && data.pincode.size() <= 12))
+        && (!('aadhaarMasked' in data) || (data.aadhaarMasked is string && data.aadhaarMasked.size() <= 24))
+        && (!('annualFamilyIncome' in data) || (data.annualFamilyIncome is string && data.annualFamilyIncome.size() <= 40))
+        && (!('communityCategory' in data) || (data.communityCategory is string && data.communityCategory.size() <= 60))
+        && (!('highestQualification' in data) || (data.highestQualification is string && data.highestQualification.size() <= 120))
+        && (!('institutionName' in data) || (data.institutionName is string && data.institutionName.size() <= 160))
+        && (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 120))
+        && (!('bankIfsc' in data) || (data.bankIfsc is string && data.bankIfsc.size() <= 20));
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'fatherOrGuardianName', 'dateOfBirth', 'gender',
+          'phone', 'preferredLanguage', 'state', 'district', 'address',
+          'pincode', 'aadhaarMasked', 'annualFamilyIncome', 'communityCategory',
+          'highestQualification', 'institutionName', 'bankName', 'bankIfsc',
+          'consentToAutofill', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidWalletDocument(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isVerifiedOwner(userId)
+          && isValidWalletDocument(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['consentApprovedForApps', 'notes', 'expiryDate', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(docId) && isVerifiedOwner(userId);
+      }
+
+      match /analyzedForms/{formId} {
+        allow get: if isValidId(userId) && isValidId(formId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(formId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidAnalyzedForm(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(formId) && isVerifiedOwner(userId);
+      }
+
+      match /applications/{appId} {
+        allow get: if isValidId(userId) && isValidId(appId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(appId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidTrackedApplication(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(appId)
+          && isVerifiedOwner(userId)
+          && existing().status != 'Approved'
+          && isValidTrackedApplication(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sourceType', 'stages', 'notes', 'deadlineOrAdmitDate', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(appId) && isVerifiedOwner(userId);
+      }
+
+      match /grievances/{grievanceId} {
+        allow get: if isValidId(userId) && isValidId(grievanceId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(grievanceId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidGrievanceDraft(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(grievanceId) && isVerifiedOwner(userId);
+      }
+
+      match /reminders/{reminderId} {
+        allow get: if isValidId(userId) && isValidId(reminderId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(reminderId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidDeadlineReminder(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(reminderId)
+          && isVerifiedOwner(userId)
+          && isValidDeadlineReminder(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed']);
+        allow delete: if isValidId(userId) && isValidId(reminderId) && isVerifiedOwner(userId);
+      }
+
+      match /familyMembers/{memberId} {
+        allow get: if isValidId(userId) && isValidId(memberId) && isVerifiedOwner(userId);
+        allow list: if isValidId(userId) && isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(memberId)
+          && isVerifiedOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidFamilyMemberProfile(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(memberId)
+          && isVerifiedOwner(userId)
+          && isValidFamilyMemberProfile(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'relationship', 'fullName', 'fatherOrGuardianName', 'dateOfBirth',
+            'gender', 'email', 'phone', 'state', 'district', 'address', 'pincode',
+            'aadhaarMasked', 'annualFamilyIncome', 'communityCategory',
+            'highestQualification', 'institutionName', 'bankName', 'bankIfsc',
+            'consentToAutofill', 'shareFinancialDetails', 'hideSensitiveIds',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(memberId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}
